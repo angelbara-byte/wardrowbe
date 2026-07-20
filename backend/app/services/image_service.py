@@ -5,7 +5,7 @@ from io import BytesIO
 from pathlib import Path
 
 import imagehash
-from PIL import Image
+from PIL import Image, ImageOps
 
 from app.config import get_settings
 from app.services import background_removal
@@ -110,6 +110,12 @@ class ImageService:
             image = self._convert_heic(image_data)
         else:
             image = Image.open(BytesIO(image_data))
+
+        # Phones commonly store pixels in sensor orientation and rely on the
+        # EXIF Orientation tag for display rotation; PIL ignores that tag on
+        # its own, so without this the saved JPEG comes out sideways/upside
+        # down whenever the source photo needed EXIF-based rotation.
+        image = ImageOps.exif_transpose(image) or image
 
         # Generate base filename
         base_filename = self._generate_filename(".jpg")
